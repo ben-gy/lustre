@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#12141a"/>
+  <!-- a rough spar on the left, the same spar cut on the right: the whole game in one mark -->
+  <path d="M20 14 L30 24 L20 50 L11 24 Z" fill="none" stroke="#a7b0c4" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44 14 L53 24 L44 50 L35 24 Z" fill="#f2c14e"/>
+  <path d="M35 24 L53 24" stroke="#12141a" stroke-width="2.5"/>
+  <path d="M44 14 L44 50" stroke="#12141a" stroke-width="2.5"/>
+</svg>

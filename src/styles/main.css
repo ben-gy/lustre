@@ -1,0 +1,1025 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later
+ * Copyright (C) 2026 Ben Richardson — https://benrichardson.dev
+ * See ADDITIONAL-TERMS.md for the section 7(b) attribution requirement.
+ *
+ * Lustre — layout and paint.
+ *
+ * THE VERTICAL BUDGET IS THE WHOLE DESIGN. An iPhone in Safari gives about 635 usable CSS pixels,
+ * not the 812 on the box, so every band below is a fixed height and exactly ONE region flexes: the
+ * Lode. That way a short viewport shrinks the card rows and can never push the action bar off the
+ * bottom — which is the failure a screenshot at one comfortable width will not show you.
+ *
+ * There is no `@media (max-height: …)` branch. A height breakpoint chosen from a viewport number
+ * that does not exist fires always or never; a flex range absorbs the variation without a guess.
+ */
+
+:root {
+  --bg: #12141a;
+  --surface: #232733;
+  --panel: #2c3140;
+  --line: #454c60;
+  --edge: #7f88a6;
+  --ink: #eef1f7;
+  --dim: #a7b0c4;
+  --lustre: #f2c14e;
+  --warn: #f2795e;
+  --good: #59d49b;
+  --h0: #ee6a83;
+  --h1: #f2b134;
+  --h2: #4bd6a0;
+  --h3: #66aef7;
+  --opal: #cfc9ec;
+  --r: 10px;
+  color-scheme: dark;
+}
+
+/* Safari's UA [hidden] rule is not !important, so any class that also sets `display` beats it and
+ * leaves a full-screen overlay sitting on top of the game, eating every tap. This one line is the
+ * difference between a blurred unplayable board and a working one. */
+[hidden] {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.site-footer {
+  flex-shrink: 0;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.site-footer a {
+  color: var(--dim);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── menu ─────────────────────────────────────────────────────────────────── */
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  justify-content: center;
+  min-height: 70vh;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 42px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lustre);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--dim);
+}
+
+.modepick {
+  display: grid;
+  gap: 8px;
+}
+
+.mode {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  min-height: 60px;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid transparent;
+  border-radius: var(--r);
+}
+
+.mode.on {
+  border-color: var(--lustre);
+}
+
+.mode b {
+  font-size: 16px;
+}
+
+.mode span {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.menubtns {
+  display: grid;
+  gap: 10px;
+}
+
+.primary,
+.secondary {
+  min-height: 52px;
+  border-radius: var(--r);
+  border: 2px solid var(--lustre);
+  background: var(--lustre);
+  color: var(--bg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.secondary {
+  background: transparent;
+  color: var(--lustre);
+}
+
+.bestline {
+  margin: 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.menufoot {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: 10px 0;
+  min-height: 44px;
+  color: var(--dim);
+  text-decoration: underline;
+}
+
+.fine {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+/* ── panels ───────────────────────────────────────────────────────────────── */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 62%);
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+  background: var(--panel);
+  border-radius: 16px 16px 0 0;
+}
+
+.sheetx {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 18px;
+}
+
+.how {
+  padding-left: 18px;
+  margin: 10px 0;
+}
+
+.how li {
+  margin-bottom: 8px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.tag {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 12px;
+  font-style: normal;
+}
+
+.tag.cut {
+  color: var(--lustre);
+}
+
+.tag.spent {
+  color: var(--dim);
+}
+
+/* ── the game ─────────────────────────────────────────────────────────────── */
+
+.game {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: calc(6px + env(safe-area-inset-top)) 12px calc(6px + env(safe-area-inset-bottom));
+  /*
+   * EXACTLY the viewport, not merely at least it. `min-height` lets the content push the page taller
+   * and the action bar off the bottom — which is what happened to Commission at 1280x800, by eight
+   * pixels, in one mode only. A fixed height plus a scrollable board region means the bar is the
+   * last thing on screen whatever the board above it adds up to.
+   */
+  height: 100vh;
+  height: 100dvh;
+}
+
+.gtop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.gtools {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gtool {
+  width: 44px;
+  height: 34px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--dim);
+}
+
+/* the wheel band */
+.wheel {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  background: var(--panel);
+  border-radius: var(--r);
+}
+
+.lanes {
+  display: grid;
+  gap: 2px;
+}
+
+.lane {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.lane.me {
+  background: var(--line);
+}
+
+.pawn {
+  position: absolute;
+  top: -1px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.lane.me .pawn {
+  background: var(--lustre);
+}
+
+.lane.on .pawn {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.wrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.dial {
+  color: var(--lustre);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* rivals */
+.rivals {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+}
+
+.rchip {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  padding: 5px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.rchip.away {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.rname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.rsc {
+  color: var(--lustre);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rsc i,
+.res-h u i,
+.bstat b i,
+.pv i {
+  font-style: normal;
+  font-size: 0.75em;
+}
+
+.rpips i,
+.bpip i,
+.bheld i {
+  font-style: normal;
+  margin-right: 4px;
+}
+
+.rrough {
+  color: var(--dim);
+}
+
+/* the Lode — the ONLY flexible region */
+.lode {
+  flex: 1 1 auto;
+  min-height: 150px;
+  max-height: 330px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.lrow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.card {
+  position: relative;
+  min-width: 0;
+  min-height: 62px;
+  display: grid;
+  grid-template-areas: 'hue cv' 'bite bite' 'pills pills';
+  align-content: center;
+  gap: 1px;
+  padding: 5px 6px;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+}
+
+.card.dark {
+  border-style: dashed;
+  opacity: 0.4;
+}
+
+.card.afford {
+  border-color: var(--good);
+}
+
+.card.near {
+  border-style: dashed;
+  border-color: var(--dim);
+}
+
+.card.armed {
+  border-color: var(--lustre);
+  background: var(--panel);
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.card.t1::before {
+  background: var(--dim);
+}
+
+.card.t2::before {
+  background: var(--ink);
+}
+
+.chue {
+  grid-area: hue;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.cv {
+  grid-area: cv;
+  justify-self: end;
+  color: var(--lustre);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.cbite {
+  grid-area: bite;
+  color: var(--dim);
+  font-size: 10px;
+}
+
+.cpills {
+  grid-area: pills;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.pill {
+  font-style: normal;
+  font-size: 11px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.pill.free {
+  color: var(--good);
+}
+
+/*
+ * Patron rail.
+ *
+ * WRAPS, never scrolls sideways. A horizontal scroller put the fifth of five orders off the right
+ * edge of a 375px screen with nothing to suggest it was there — and in Commission, where the orders
+ * ARE the scoreboard, half of it would have been invisible. Ready orders are sorted to the front so
+ * the actionable ones are the ones on screen if the rail has to scroll vertically at all.
+ */
+.patrons {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  grid-auto-rows: 44px;
+  gap: 4px;
+  /* Exactly two rows, so a third is scrolled to rather than sliced in half — a chip cut through the
+   * middle reads as a rendering fault, not as "there is more below". */
+  max-height: 92px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.pchip {
+  min-width: 0;
+  padding: 3px 5px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+/* The requirements WRAP. Three hue pairs do not fit one 85px line, and a chip whose contents
+ * overflow it silently is an order whose price the player cannot read. */
+.pneed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.pchip i {
+  font-style: normal;
+}
+
+.pchip.ready {
+  border-color: var(--good);
+}
+
+.pchip.armed {
+  border-color: var(--lustre);
+  background: var(--panel);
+}
+
+.pv {
+  display: block;
+  color: var(--lustre);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.pempty {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+/* the grit pool */
+.pool {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.chip {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-content: center;
+  gap: 0;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--surface);
+  text-align: center;
+}
+
+.chip.took {
+  border-color: var(--lustre);
+}
+
+.cg {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.cn {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.ctk {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--lustre);
+  color: var(--bg);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+/* your bench */
+.bench {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  background: var(--panel);
+  border-radius: var(--r);
+}
+
+.bstat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.bstat b {
+  color: var(--lustre);
+  font-size: 17px;
+}
+
+.bstat .warn {
+  color: var(--warn);
+}
+
+.brow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+  min-height: 34px;
+}
+
+.spar {
+  min-width: 44px;
+  height: 34px;
+  padding: 0 6px;
+  border: 2px solid var(--edge);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.spar i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--lustre);
+  margin-left: 3px;
+}
+
+.spar.armed {
+  border-color: var(--lustre);
+}
+
+.spar.shelf {
+  border-style: dashed;
+}
+
+.bheld,
+.bpip {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.bpip {
+  font-size: 11px;
+}
+
+/*
+ * The action bar.
+ *
+ * STICKY, not merely last. The vertical budget is arithmetic and arithmetic can be wrong: at
+ * 1280x800 the Commission board — ten orders in the rail and taller cards — came to about 50px more
+ * than the viewport, and the one control you cannot play without sat below the fold. It was fine in
+ * the other two modes and fine at every phone width, which is exactly how a layout bug hides. A
+ * sticky bar is reachable whatever the content above it adds up to.
+ */
+.actbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  flex: 0 0 auto;
+  display: grid;
+  gap: 3px;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg);
+}
+
+.gnote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--warn);
+  text-align: center;
+}
+
+.commit {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--lustre);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+
+.commit:disabled {
+  background: var(--surface);
+  color: var(--dim);
+  cursor: default;
+}
+
+/* hue tinting, used identically everywhere a hue appears */
+.h0 {
+  color: var(--h0);
+}
+
+.h1 {
+  color: var(--h1);
+}
+
+.h2 {
+  color: var(--h2);
+}
+
+.h3 {
+  color: var(--h3);
+}
+
+.opal,
+.chip.opal .cg {
+  color: var(--opal);
+}
+
+/* ── countdown ────────────────────────────────────────────────────────────── */
+
+.countwrap {
+  flex: 1 0 auto;
+  display: grid;
+  place-content: center;
+}
+
+.count span {
+  display: block;
+  font-size: 76px;
+  font-weight: 700;
+  color: var(--lustre);
+}
+
+.count .pop {
+  animation: pop 0.4s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0.2;
+  }
+}
+
+/* ── results ──────────────────────────────────────────────────────────────── */
+
+.reslist {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.res {
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+
+.res.you {
+  border-color: var(--lustre);
+}
+
+.res-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.res-h .rank {
+  color: var(--dim);
+}
+
+.res-h b {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.res-h u {
+  color: var(--lustre);
+  font-size: 20px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.res-t {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.res-t .bad b {
+  color: var(--warn);
+}
+
+.missed {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+/* ── lobby bits the engine renders, styled here ───────────────────────────── */
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--edge);
+  border-top-color: var(--lustre);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lobby-searching {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dim);
+}
+
+.modeslot {
+  margin: 12px 0;
+}
+
+.modeslot-label {
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.segmented {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.seg {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.seg.on {
+  border-color: var(--lustre);
+  color: var(--lustre);
+}
+
+.seg:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.room-entry,
+.lobby {
+  display: grid;
+  gap: 12px;
+}
+
+.re-input,
+.lobby-link {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--edge);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.lobby-qr {
+  background: #fff;
+  padding: 10px;
+  border-radius: var(--r);
+}
+
+/* ── wide screens ─────────────────────────────────────────────────────────── */
+
+@media (min-width: 720px) {
+  .game {
+    max-width: 560px;
+  }
+
+  .lode {
+    max-height: 300px;
+  }
+
+  .card {
+    min-height: 76px;
+  }
+}
+
+@media (min-width: 1000px) {
+  .game {
+    max-width: 640px;
+    padding-top: 18px;
+  }
+
+  .lode {
+    max-height: 290px;
+  }
+
+  .chip {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/*
+ * A landscape PHONE is 812px wide and only 375px tall, so it matches the 720px tablet query above
+ * and would otherwise inherit its taller cards on a viewport with no room for them. This block is
+ * LAST on purpose — the cascade, not the specificity, is what makes it win.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game {
+    max-width: 760px;
+  }
+
+  .lode {
+    min-height: 120px;
+    max-height: 150px;
+  }
+
+  .card {
+    min-height: 46px;
+    font-size: 12px;
+  }
+
+  .chip {
+    width: 44px;
+    height: 44px;
+  }
+
+  .wordmark {
+    font-size: 30px;
+  }
+
+  .menu {
+    min-height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
