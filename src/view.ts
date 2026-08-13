@@ -272,7 +272,9 @@ export class View {
     if (s.mode.pan) {
       const t = el('button', `chip tail${panning ? ' took' : ''}`) as HTMLButtonElement;
       t.type = 'button';
-      t.innerHTML = `<span class="cg">⌷</span><span class="cn">${s.tailings.reduce((a, b2) => a + b2, 0)}</span>`;
+      // ≡ and not an APL quad: the first choice rendered as a tofu box on the deploy target, which
+      // is invisible in a unit test and obvious the moment you look at the live page.
+      t.innerHTML = `<span class="cg">≡</span><span class="cn">${s.tailings.reduce((a, b2) => a + b2, 0)}</span>`;
       t.setAttribute('aria-label', 'Pan the tailings');
       t.addEventListener('click', () => this.hooks.onSelect(panning ? null : { kind: 'pan', hues: [] }));
       this.pool.append(t);
@@ -305,7 +307,7 @@ export class View {
       .join('');
     const shelf = me.shelf
       .map((sp, i) => `<button type="button" class="spar shelf h${sp.hue}" data-shelf="${i}"
-        aria-label="Shelved ${TIERS[sp.tier].name}">${HUE_GLYPH[sp.hue]}<i>◲</i></button>`)
+        aria-label="Shelved ${TIERS[sp.tier].name}">${HUE_GLYPH[sp.hue]}<i>↓</i></button>`)
       .join('');
     const held = `<div class="bheld">${[0, 1, 2, 3]
       .map((h) => (me.grit[h] > 0 ? `<i class="h${h}">${HUE_GLYPH[h]}${me.grit[h]}</i>` : ''))

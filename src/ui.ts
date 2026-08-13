@@ -144,7 +144,7 @@ export function summaryHtml(rows: Standing[], names: string[], mySeat: number, m
         <div class="res-t">
           ${MODES[mode].patronIsVerb ? '' : `<span>cut <b>${r.cut}</b></span>`}
           ${r.patron > 0 ? `<span>orders <b>${r.patron}</b></span>` : ''}
-          <span>conversions <b>${r.cuts}</b></span>
+          ${MODES[mode].patronIsVerb ? '' : `<span>conversions <b>${r.cuts}</b></span>`}
           <span class="${r.stranded > 0 ? 'bad' : ''}">stranded <b>${r.stranded}</b></span>
           <span>bite <b>${r.bite}</b></span>
           <span>grit left <b>${r.grit}</b></span>

@@ -146,6 +146,38 @@ describe('source hygiene', () => {
   });
 });
 
+describe('every glyph the game draws actually has a glyph to draw', () => {
+  /**
+   * Found on the live page, not here: the Tailings button used U+2337 (an APL quad) and the shelf
+   * badge used U+25F2, and both rendered as an empty tofu box on the deploy target. A missing glyph
+   * is invisible to jsdom, to a unit test and to a contrast check — it is a correctly-sized,
+   * correctly-coloured rectangle that means nothing.
+   *
+   * So the game draws only from a small allow-list of characters with universal font coverage.
+   * Adding one means checking it renders on a real page first.
+   */
+  const ALLOWED = new Set([
+    ...'▲◆●■✶✦↓→≡✕✓·—…',
+    ...'0123456789',
+  ]);
+
+  it('uses no symbol outside the verified set', () => {
+    for (const f of TS) {
+      const body = readFileSync(f, 'utf8');
+      // Only look at what is DRAWN: string and template literals, not comments.
+      const stripped = body.replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+      const exotic = [...stripped].filter((c) => {
+        const n = c.codePointAt(0)!;
+        // Anything above Latin-1 that is not on the list, and not part of ordinary prose punctuation.
+        if (n < 0x2000) return false;
+        if ('‘’“”–—…€'.includes(c)) return false;
+        return !ALLOWED.has(c);
+      });
+      expect([...new Set(exotic)], `${f} draws unverified glyph(s)`).toEqual([]);
+    }
+  });
+});
+
 describe('the sound cues actually exist', () => {
   /**
    * sfx.play() on an unknown cue returns SILENTLY. A sibling game's signature sound was mute through
